@@ -65,6 +65,61 @@
         transform: scale(1.2);
       }
     }
+
+    &::-moz-range-track {
+      height: 4px;
+      border-radius: 16px;
+      background: var(--TGray);
+    }
+
+    &::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--TBlue);
+      cursor: pointer;
+    }
+  }
+}
+
+.slider-input-group.is-disabled {
+  .slider-label {
+    color: rgba(255, 255, 255, .42);
+  }
+
+  .slider-number-field {
+    color: rgba(255, 255, 255, .48);
+    background-color: rgba(22, 29, 38, .38);
+    border-color: rgba(255, 255, 255, .06);
+    opacity: .65;
+    cursor: not-allowed;
+
+    &:focus {
+      border-color: rgba(255, 255, 255, .06);
+      box-shadow: none;
+    }
+  }
+
+  .slider-range-field {
+    background: rgba(255, 255, 255, .24);
+    opacity: .58;
+    cursor: not-allowed;
+
+    &::-webkit-slider-thumb {
+      background: #8993a0;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    &::-moz-range-track {
+      background: rgba(255, 255, 255, .24);
+    }
+
+    &::-moz-range-thumb {
+      background: #8993a0;
+      cursor: not-allowed;
+    }
   }
 }
 @media (max-width: 600px) {

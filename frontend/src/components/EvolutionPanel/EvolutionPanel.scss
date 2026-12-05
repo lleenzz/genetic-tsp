@@ -21,8 +21,7 @@
   padding: 8px 12px 0;
 }
 
-.evolution-tabs button,
-.population-pagination button {
+.evolution-tabs button {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
   padding: 7px 10px;
@@ -32,7 +31,6 @@
 }
 
 .evolution-tabs button.is-active { border-color: var(--TBlue); color: var(--TBlue); }
-.population-pagination button:disabled { opacity: 0.4; cursor: default; }
 .population-view, .operators-view { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; overflow: hidden; }
 .population-generation { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
 .population-generation__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
@@ -64,8 +62,15 @@
 .individual-details__values span { min-width: 0; overflow-wrap: anywhere; }
 .individual-details__values strong { font-weight: 500; }
 .individual-details__show { color: var(--TBlue); border-color: var(--TBlue); }
-.population-pagination { justify-content: center; padding: 0; font-size: .82rem; }
-.population-pagination button { padding: 5px 9px; }
+.population-pagination { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; font-size: .78rem; }
+.population-pagination__controls { width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.population-pagination__button { flex: 0 0 30px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; color: var(--TWhite); background: rgba(22,29,38,.55); font-size: .78rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.population-pagination__button svg { width: 15px; height: 15px; }
+.population-pagination__button.is-current { color: var(--TBlue); border-color: var(--TBlue); background: rgba(39,114,252,.14); }
+.population-pagination__button:hover:not(:disabled):not(.is-current) { background: rgba(255,255,255,.08); }
+.population-pagination__button:disabled { color: rgba(255,255,255,.35); border-color: rgba(255,255,255,.08); background: rgba(22,29,38,.25); opacity: .55; cursor: default; }
+.population-pagination__ellipsis { flex: 0 0 14px; color: rgba(255,255,255,.55); text-align: center; }
+.population-pagination__range { color: rgba(255,255,255,.58); font-size: .72rem; font-variant-numeric: tabular-nums; }
 .operators-view { overflow: auto; }
 .operators-view h3 { margin: 4px 0 0; font-size: .95rem; }
 .operator-caption, .evolution-empty { margin: 0; font-size: .82rem; opacity: .68; }

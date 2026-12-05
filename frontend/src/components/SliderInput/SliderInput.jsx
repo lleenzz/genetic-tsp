@@ -61,7 +61,7 @@ const SliderInput = ({
   };
 
   return (
-    <div className="slider-input-group">
+    <div className={`slider-input-group ${disabled ? "is-disabled" : ""}`}>
       <div className="slider-header">
         {!hideLabel && <label className="slider-label">{label}</label>}
         {!hideNumber && <input

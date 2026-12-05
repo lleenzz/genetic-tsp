@@ -60,13 +60,15 @@ const AlgorithmHistory = ({ history = [] }) => {
     const { width, height } = chartSize;
 
     // Поля графика подстраиваются под его реальные размеры.
-    const left = Math.min(76, Math.max(56, width * 0.2));
-    const rightMargin = Math.min(28, Math.max(20, width * 0.07));
+    const left = Math.min(86, Math.max(72, width * 0.23));
+    const rightMargin = Math.min(32, Math.max(24, width * 0.07));
     const right = width - rightMargin;
 
-    const top = Math.min(18, Math.max(12, height * 0.08));
-    const bottomMargin = Math.min(48, Math.max(38, height * 0.24));
+    const top = Math.min(20, Math.max(15, height * 0.08));
+    const bottomMargin = Math.min(56, Math.max(48, height * 0.28));
     const bottom = height - bottomMargin;
+    const axisLabelX = 20;
+    const axisLabelCenterY = (top + bottom) / 2;
 
     const minValue = Math.min(...values);
     const maxValue = Math.max(...values);
@@ -149,6 +151,8 @@ const AlgorithmHistory = ({ history = [] }) => {
       right,
       top,
       bottom,
+      axisLabelX,
+      axisLabelCenterY,
       width,
       height,
     };
@@ -265,10 +269,10 @@ const AlgorithmHistory = ({ history = [] }) => {
 
               {/* Подпись вертикальной оси */}
               <text
-                x={chart.left * 0.5}
-                y={(chart.top + chart.bottom) / 2}
+                x={chart.axisLabelX}
+                y={chart.axisLabelCenterY}
                 textAnchor="middle"
-                transform={`rotate(-90 ${chart.left * 0.35} ${(chart.top + chart.bottom) / 2 + 12})`}
+                transform={`rotate(-90 ${chart.axisLabelX} ${chart.axisLabelCenterY})`}
                 className="algorithm-history__chart-axis-label"
               >
                 Длина маршрута
@@ -298,7 +302,7 @@ const AlgorithmHistory = ({ history = [] }) => {
                 <text
                   key={index}
                   x={tick.x}
-                  y={chart.bottom + 20}
+                  y={chart.bottom + 18}
                   textAnchor="middle"
                   className="algorithm-history__chart-tick"
                 >
@@ -309,7 +313,7 @@ const AlgorithmHistory = ({ history = [] }) => {
               {/* Подпись горизонтальной оси */}
               <text
                 x={(chart.left + chart.right) / 2}
-                y={chart.height - 4}
+                y={chart.height - 6}
                 textAnchor="middle"
                 className="algorithm-history__chart-axis-label"
               >

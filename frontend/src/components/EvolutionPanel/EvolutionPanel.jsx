@@ -1,10 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Button from "../Button/Button";
-import SliderInput from "../SliderInput/SliderInput";
 import ControlIcon from "../../assets/icons/ControlIcon";
 import "./EvolutionPanel.scss";
 
 const PAGE_SIZE = 20;
+
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index);
+  if (currentPage <= 1) return [0, 1, 2, "ellipsis", totalPages - 1];
+  if (currentPage >= totalPages - 2) return [0, "ellipsis", totalPages - 3, totalPages - 2, totalPages - 1];
+  return [0, "ellipsis", currentPage - 1, currentPage, currentPage + 1, "ellipsis", totalPages - 1];
+};
 
 const Chromosome = ({ label, route, className = "", marked = [], origins = [] }) => (
   <div className="chromosome-row">
@@ -28,6 +34,9 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
   const populationSize = snapshot?.populationSize || 0;
   const pageCount = Math.max(1, Math.ceil(populationSize / PAGE_SIZE));
   const firstItem = page * PAGE_SIZE;
+  const pageNumbers = getPageNumbers(page, pageCount);
+  const rangeStart = populationSize ? firstItem + 1 : 0;
+  const rangeEnd = Math.min(firstItem + PAGE_SIZE, populationSize);
   const pageItems = useMemo(() => Array.from(
     { length: Math.min(PAGE_SIZE, Math.max(0, populationSize - firstItem)) },
     (_, localIndex) => {
@@ -86,8 +95,6 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
               <span>Лучшая длина <strong>{Number.isFinite(snapshot?.best_length) ? snapshot.best_length.toFixed(2) : "—"}</strong></span>
               <span>Средняя длина <strong>{Number.isFinite(snapshot?.mean_length) ? snapshot.mean_length.toFixed(2) : "—"}</strong></span>
             </div>
-            <SliderInput label="Поколение" hideLabel hideNumber value={viewedGeneration}
-              onChange={onSelectGeneration} min={0} max={Math.max(1, latestGeneration)} disabled={latestGeneration === 0} />
           </div>
           {selectedIndividual ? (
             <div className="individual-details">
@@ -118,9 +125,26 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
                 })}
               </div>
               <div className="population-pagination">
-                <button disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Назад</button>
-                <span>Страница {page + 1} из {pageCount}</span>
-                <button disabled={page + 1 >= pageCount} onClick={() => setPage((value) => value + 1)}>Дальше</button>
+                <div className="population-pagination__controls" aria-label="Страницы популяции">
+                  <button type="button" className="population-pagination__button" aria-label="Предыдущая страница"
+                    disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
+                    <ControlIcon name="previous" />
+                  </button>
+                  {pageNumbers.map((pageNumber, index) => pageNumber === "ellipsis" ? (
+                    <span className="population-pagination__ellipsis" key={`ellipsis-${index}`} aria-hidden="true">…</span>
+                  ) : (
+                    <button type="button" key={pageNumber} className={`population-pagination__button ${pageNumber === page ? "is-current" : ""}`}
+                      aria-label={`Страница ${pageNumber + 1}`} aria-current={pageNumber === page ? "page" : undefined}
+                      onClick={() => setPage(pageNumber)}>
+                      {pageNumber + 1}
+                    </button>
+                  ))}
+                  <button type="button" className="population-pagination__button" aria-label="Следующая страница"
+                    disabled={page + 1 >= pageCount} onClick={() => setPage((value) => value + 1)}>
+                    <ControlIcon name="next" />
+                  </button>
+                </div>
+                <span className="population-pagination__range">Особи {rangeStart}–{rangeEnd} из {populationSize}</span>
               </div>
             </>
           ) : <p className="evolution-empty">Популяция появится после запуска алгоритма.</p>}
