@@ -40,3 +40,8 @@ htmlcov/
 *.njsproj
 *.sln
 *.sw?
+
+# Результаты экспериментов
+/backend/results/
+/backend/results.csv
+/backend/experiments.csv
