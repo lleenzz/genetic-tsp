@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Button from "../Button/Button";
 import ControlIcon from "../../assets/icons/ControlIcon";
 import "./EvolutionPanel.scss";
@@ -26,10 +26,8 @@ const Chromosome = ({ label, route, className = "", marked = [], origins = [] })
 );
 
 const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollowingLatest,
-  onSelectGeneration, onSelectRoute, selectedIndividual, onShowRoute }) => {
+  onSelectGeneration, onSelectRoute, onCloseIndividual, selectedIndividual, onShowRoute, page, onPageChange }) => {
   const [tab, setTab] = useState("population");
-  const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [viewedGeneration, snapshot?.populationSize]);
 
   const populationSize = snapshot?.populationSize || 0;
   const pageCount = Math.max(1, Math.ceil(populationSize / PAGE_SIZE));
@@ -81,11 +79,11 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
               <h3>Популяция поколения</h3>
               <div className="population-generation__navigation">
                 <Button text="" icon={<ControlIcon name="previous" />} className="generation-arrow"
-                  aria-label="Предыдущее поколение" variant="btn-outline" disabled={viewedGeneration <= 0}
+                  ariaLabel="Предыдущее поколение" variant="btn-outline" disabled={viewedGeneration <= 0}
                   onClick={() => onSelectGeneration(viewedGeneration - 1)} />
-                <span>{viewedGeneration} / {latestGeneration}</span>
+                <span className="generation-counter">{viewedGeneration} / {latestGeneration}</span>
                 <Button text="" icon={<ControlIcon name="next" />} className="generation-arrow"
-                  aria-label="Следующее рассчитанное поколение" variant="btn-outline" disabled={viewedGeneration >= latestGeneration}
+                  ariaLabel="Следующее рассчитанное поколение" variant="btn-outline" disabled={viewedGeneration >= latestGeneration}
                   onClick={() => onSelectGeneration(viewedGeneration + 1)} />
                 {!isFollowingLatest && <Button text="К последнему" className="generation-latest" variant="btn-outline"
                   onClick={() => onSelectGeneration(latestGeneration)} />}
@@ -100,7 +98,10 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
             <div className="individual-details">
               <div className="individual-details__heading">
                 <h3>Особь №{selectedIndividual.number}<span> · поколение {selectedIndividual.generation}</span></h3>
-                <button type="button" onClick={() => onSelectRoute(null)}>Закрыть</button>
+                <button type="button" className="individual-details__close" aria-label="Закрыть подробности особи"
+                  onClick={onCloseIndividual}>
+                  <ControlIcon name="close" />
+                </button>
               </div>
               <div className="individual-details__values">
                 <span>Маршрут: <strong>{[...selectedIndividual.route, selectedIndividual.route[0]].map((city) => city + 1).join(" → ")}</strong></span>
@@ -127,7 +128,7 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
               <div className="population-pagination">
                 <div className="population-pagination__controls" aria-label="Страницы популяции">
                   <button type="button" className="population-pagination__button" aria-label="Предыдущая страница"
-                    disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
+                    disabled={page === 0} onClick={() => onPageChange((value) => value - 1)}>
                     <ControlIcon name="previous" />
                   </button>
                   {pageNumbers.map((pageNumber, index) => pageNumber === "ellipsis" ? (
@@ -135,12 +136,12 @@ const EvolutionPanel = ({ snapshot, latestGeneration, viewedGeneration, isFollow
                   ) : (
                     <button type="button" key={pageNumber} className={`population-pagination__button ${pageNumber === page ? "is-current" : ""}`}
                       aria-label={`Страница ${pageNumber + 1}`} aria-current={pageNumber === page ? "page" : undefined}
-                      onClick={() => setPage(pageNumber)}>
+                      onClick={() => onPageChange(pageNumber)}>
                       {pageNumber + 1}
                     </button>
                   ))}
                   <button type="button" className="population-pagination__button" aria-label="Следующая страница"
-                    disabled={page + 1 >= pageCount} onClick={() => setPage((value) => value + 1)}>
+                    disabled={page + 1 >= pageCount} onClick={() => onPageChange((value) => value + 1)}>
                     <ControlIcon name="next" />
                   </button>
                 </div>

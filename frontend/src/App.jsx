@@ -3,6 +3,7 @@ import ControlPanel from "./components/ControlPanel/ControlPanel";
 import TSPVisualizer from "./components/TSPVisualizer/TSPVisualizer";
 import AlgorithmHistory from "./components/AlgorithmHistory/AlgorithmHistory";
 import EvolutionPanel from "./components/EvolutionPanel/EvolutionPanel";
+import ControlIcon from "./assets/icons/ControlIcon";
 import "./App.scss";
 
 const DEFAULT_SETTINGS = { citiesCount: 25, populationSize: 200, generations: 200, mutationRate: 0.02, seed: 42, speedMs: 150 };
@@ -49,12 +50,6 @@ const packSnapshot = (data) => {
   };
 };
 
-const unpackRoute = (snapshot, index) => {
-  if (!snapshot || index < 0 || index >= snapshot.populationSize) return [];
-  const start = index * snapshot.cityCount;
-  return Array.from(snapshot.routes.subarray(start, start + snapshot.cityCount));
-};
-
 function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [cities, setCities] = useState([]);
@@ -68,7 +63,9 @@ function App() {
   const [selectedSnapshot, setSelectedSnapshot] = useState(null);
   const [isFollowingLatest, setIsFollowingLatest] = useState(true);
   const [selectedIndividual, setSelectedIndividual] = useState(null);
-  const [showingGlobalBest, setShowingGlobalBest] = useState(false);
+  const [selectedRouteMode, setSelectedRouteMode] = useState(false);
+  const [showingGlobalBest, setShowingGlobalBest] = useState(true);
+  const [populationPage, setPopulationPage] = useState(0);
   const populationHistoryRef = useRef([]);
   const followLatestRef = useRef(true);
   const wsRef = useRef(null);
@@ -111,7 +108,9 @@ function App() {
     setIsFollowingLatest(true);
     setGenerationState({});
     setSelectedIndividual(null);
-    setShowingGlobalBest(false);
+    setSelectedRouteMode(false);
+    setShowingGlobalBest(true);
+    setPopulationPage(0);
     setStatus("connecting");
     setView("route");
     const ws = new WebSocket("ws://127.0.0.1:8000/ws/solve");
@@ -146,6 +145,7 @@ function App() {
         if (followLatestRef.current) {
           setViewedGeneration(data.generation);
           setSelectedSnapshot(compactSnapshot);
+          setPopulationPage(0);
         }
         if (data.cities) setCities(data.cities);
         setCurrentPath(data.global_best_route || data.best_route || []);
@@ -166,7 +166,9 @@ function App() {
         setIsFollowingLatest(true);
         setGenerationState({});
         setSelectedIndividual(null);
+        setSelectedRouteMode(false);
         setShowingGlobalBest(false);
+        setPopulationPage(0);
         setStatus("idle");
       }
     };
@@ -194,7 +196,9 @@ function App() {
     setSelectedSnapshot(null);
     setIsFollowingLatest(true);
     setSelectedIndividual(null);
+    setSelectedRouteMode(false);
     setShowingGlobalBest(false);
+    setPopulationPage(0);
     loadPreviewCities(DEFAULT_SETTINGS.citiesCount, DEFAULT_SETTINGS.seed);
     setView("route");
   };
@@ -207,6 +211,7 @@ function App() {
       setViewedGeneration(individual.generation);
       setSelectedSnapshot(snapshot);
     }
+    setSelectedRouteMode(false);
     setShowingGlobalBest(false);
     setSelectedIndividual(individual);
   };
@@ -219,7 +224,22 @@ function App() {
       setSelectedSnapshot(snapshot);
     }
     setSelectedIndividual(null);
+    setSelectedRouteMode(false);
     setShowingGlobalBest(true);
+    setView("route");
+  };
+  const showSelectedRoute = () => {
+    setShowingGlobalBest(false);
+    setSelectedRouteMode(true);
+    setView("route");
+  };
+  const returnToIndividual = () => {
+    setSelectedRouteMode(false);
+    setView("generation");
+  };
+  const closeIndividual = () => {
+    setSelectedIndividual(null);
+    setSelectedRouteMode(false);
   };
   const selectGeneration = (generation) => {
     const nextGeneration = Math.max(0, Math.min(latestGeneration, Math.round(generation)));
@@ -231,10 +251,11 @@ function App() {
     setViewedGeneration(nextGeneration);
     setSelectedSnapshot(snapshot);
     setSelectedIndividual(null);
+    setSelectedRouteMode(false);
     setShowingGlobalBest(false);
+    setPopulationPage(0);
   };
-  const displayedBestRoute = selectedSnapshot ? unpackRoute(selectedSnapshot, selectedSnapshot.bestIndex) : currentPath;
-  const displayedPath = selectedIndividual?.route || (showingGlobalBest ? currentPath : displayedBestRoute);
+  const displayedPath = selectedRouteMode && selectedIndividual ? selectedIndividual.route : currentPath;
 
   const handleStep = () => {
     stepRef.current = true;
@@ -258,17 +279,23 @@ function App() {
           </div>
         </div>
         <nav className="main-tabs" aria-label="Представление алгоритма">
-          <button className={view === "route" ? "is-active" : ""} onClick={() => setView("route")}>Маршрут</button>
-          <button className={view === "generation" ? "is-active" : ""} onClick={() => setView("generation")}>Популяция и операторы</button>
+          <button className={view === "route" ? "is-active" : ""} onClick={showBestRoute}>Маршрут</button>
+          <button className={view === "generation" ? "is-active" : ""} onClick={() => {
+            setShowingGlobalBest(false);
+            setView("generation");
+          }}>Популяция и операторы</button>
         </nav>
         <div className={`app-content app-content--${view}`}>
           {view === "route" ? <div className="app-visualizer">
-            {selectedIndividual && <button className="best-route-button" onClick={showBestRoute}>Лучший маршрут</button>}
+            {selectedRouteMode && selectedIndividual && <button className="best-route-button" onClick={returnToIndividual}>
+              <ControlIcon name="previous" /><span>Назад</span>
+            </button>}
             <TSPVisualizer cities={cities} currentPath={displayedPath} width={800} height={600} />
           </div>
             : <EvolutionPanel snapshot={selectedSnapshot} latestGeneration={latestGeneration} viewedGeneration={viewedGeneration}
               isFollowingLatest={isFollowingLatest} onSelectGeneration={selectGeneration} onSelectRoute={chooseIndividual}
-              selectedIndividual={selectedIndividual} onShowRoute={() => setView("route")} />}
+              selectedIndividual={selectedIndividual} onCloseIndividual={closeIndividual} onShowRoute={showSelectedRoute}
+              page={populationPage} onPageChange={setPopulationPage} />}
         </div>
       </main>
       <AlgorithmHistory history={generationState.history || []} />

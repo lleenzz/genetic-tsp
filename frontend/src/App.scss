@@ -65,6 +65,10 @@
 }
 
 .best-route-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   align-self: flex-end;
   flex: 0 0 auto;
   margin: 0 0 8px;
@@ -73,6 +77,24 @@
   border-radius: 6px;
   color: var(--TWhite);
   background: var(--TDarkGray);
+  cursor: pointer;
+}
+
+.best-route-button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.best-route-button:hover {
+  color: var(--TBlue);
+  border-color: var(--TBlue);
+}
+
+.best-route-button:focus-visible {
+  outline: 2px solid var(--TBlue);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .main-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; min-width: 0; }
