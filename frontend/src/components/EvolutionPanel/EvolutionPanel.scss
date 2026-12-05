@@ -92,5 +92,4 @@
 .operator-legend i { width: 10px; height: 10px; display: inline-block; border-radius: 2px; }
 .legend-parent1 { background: #53a8ff; }.legend-parent2 { background: #bb8cff; }
 
-@media (max-width: 900px) { .evolution-panel { min-height: 380px; } }
 @media (max-width: 460px) { .chromosome-row { grid-template-columns: 1fr; gap: 4px; } .population-generation__navigation { gap: 4px; } .population-header, .population-row { grid-template-columns: 50px minmax(0, 1fr) 58px; gap: 5px; padding: 7px 6px; } }

@@ -10,6 +10,7 @@
   padding: 32px 24px;
   gap: 32px;
   height: 100vh;
+  height: 100dvh;
   overflow-x: hidden;
   overflow-y: auto;
 
@@ -132,6 +133,26 @@
   }
 }
 
+@media (max-width: 1100px) {
+  .control-panel {
+    padding: clamp(20px, 2.2vw, 24px) clamp(18px, 2vw, 22px);
+    gap: clamp(18px, 2vh, 22px);
+
+    .panel-inputs {
+      gap: 18px;
+    }
+
+    .panel-actions + .panel-info-button {
+      margin-top: -10px;
+    }
+
+    .panel-info {
+      margin-top: -8px;
+      padding-top: 16px;
+    }
+  }
+}
+
 @media (max-width: 900px) {
   .control-panel {
     order: 1;
@@ -146,6 +167,15 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
+    }
+
+    .panel-actions + .panel-info-button {
+      margin-top: 0;
+    }
+
+    .panel-info {
+      margin-top: 0;
+      padding-top: 20px;
     }
   }
 }
@@ -170,33 +200,5 @@
         height: 28px;
       }
     }
-  }
-}
-
-@media (min-width: 900px) and (max-width: 1100px) {
-  .control-panel {
-    padding: clamp(20px, 2.2vw, 24px) clamp(18px, 2vw, 22px);
-    gap: clamp(18px, 2vh, 22px);
-
-    .panel-inputs {
-      gap: 18px;
-    }
-
-    .panel-actions + .panel-info-button {
-      margin-top: -10px;
-    }
-
-    .panel-info {
-      margin-top: -8px;
-      padding-top: 16px;
-    }
-  }
-}
-
-@media (min-width: 900px) and (max-width: 900px) {
-  .control-panel .panel-inputs {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
   }
 }

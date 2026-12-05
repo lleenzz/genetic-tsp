@@ -135,9 +135,9 @@
 @media (max-width: 900px) {
   .tsp-visualizer {
     width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    flex: 0 0 auto;
+    height: 100%;
+    aspect-ratio: auto;
+    flex: 1 1 auto;
   }
 
   .tsp-visualizer__canvas {

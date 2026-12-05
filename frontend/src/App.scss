@@ -17,6 +17,7 @@
   min-width: 0;
   min-height: 0;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -100,7 +101,7 @@
 .main-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; min-width: 0; }
 .main-tabs button { min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; color: var(--TWhite); background: var(--TDarkGray); cursor: pointer; }
 .main-tabs button.is-active { color: var(--TBlue); border-color: var(--TBlue); }
-.app-content { min-height: 0; flex: 1 1 auto; display: flex; min-width: 0; overflow: visible; }
+.app-content { min-height: 0; flex: 1 1 auto; display: flex; min-width: 0; overflow: hidden; }
 .app-content .app-visualizer { width: 100%; }
 
 @media (max-width: 1400px) {
@@ -114,18 +115,19 @@
 
 @media (max-width: 1100px) {
   .app-layout {
-    position: relative;
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: 100vh auto;
+    grid-template-rows: 100dvh auto;
     grid-template-areas:
       "controls visual"
       "history history";
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: visible;
     align-items: stretch;
+    align-content: start;
   }
 
   .control-panel {
@@ -133,31 +135,31 @@
     width: 100%;
     min-height: 0;
     min-width: 0;
-    height: 100vh;
-    max-height: 100vh;
+    height: 100%;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .app-main {
     grid-area: visual;
     width: 100%;
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100%;
+    min-height: 0;
     min-width: 0;
-    padding: 20px;
-    overflow: visible;
+    padding: 20px clamp(18px, 2vw, 22px);
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
-  .app-content { min-height: 0; flex: none; overflow: visible; }
-  .app-content--route { width: 100%; aspect-ratio: 4 / 3; }
-  .app-content--generation { min-height: 460px; }
-
+  .app-content { width: 100%; min-height: 0; flex: 1 1 0; overflow: hidden; }
   .app-visualizer { width: 100%; min-height: 0; flex: 1 1 auto; }
 
   .algorithm-history {
     grid-area: history;
     width: 100%;
     height: auto;
+    max-height: none;
     min-width: 0;
   }
 }
@@ -189,9 +191,13 @@
     overflow: visible;
   }
 
-  .app-content { width: 100%; min-height: 0; flex: none; }
-  .app-content--route { aspect-ratio: 4 / 3; }
-  .app-content--generation { min-height: 400px; }
+  .app-content {
+    width: 100%;
+    height: min(640px, max(280px, min(75vw, 70vh)));
+    min-height: 280px;
+    flex: 0 0 auto;
+    overflow: hidden;
+  }
 
   .app-visualizer { width: 100%; min-height: 0; flex: 1 1 auto; }
 
@@ -201,66 +207,12 @@
   }
 }
 
-@media (max-width: 420px) {
-  .app-main {
-    padding: 16px;
-  }
-}
-
 @media (max-width: 480px) {
-  .app-content--generation { min-height: 380px; }
   .app-stats__values { gap: 8px 14px; }
 }
 
-@media (min-width: 900px) and (max-width: 1100px) {
-  .app-layout {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    grid-template-rows: auto auto;
-    grid-template-areas:
-      "controls visual"
-      "history history";
-    overflow-x: hidden;
-    overflow-y: auto;
-    align-items: stretch;
-    align-content: start;
-  }
-
-  .control-panel {
-    position: absolute;
-    grid-area: controls;
-    inset: 0;
-    width: auto;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    align-self: stretch;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
+@media (max-width: 420px) {
   .app-main {
-    grid-area: visual;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    padding: 20px clamp(18px, 2vw, 22px);
-    overflow: visible;
-  }
-
-  .app-content { min-height: 0; flex: none; }
-  .app-content--route { width: 100%; aspect-ratio: 4 / 3; }
-  .app-content--generation { min-height: 460px; }
-  .app-visualizer { width: 100%; min-height: 0; flex: 1 1 auto; }
-
-  .algorithm-history {
-    grid-area: history;
-    width: 100%;
-    height: auto;
-    max-height: none;
-    min-width: 0;
+    padding: 16px;
   }
 }
