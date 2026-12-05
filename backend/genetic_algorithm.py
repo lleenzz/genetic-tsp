@@ -156,7 +156,7 @@ def validate_parameters(n_cities, pop_size, generations, mutation_rate,
     """Проверяет типы, диапазоны и связанные ограничения параметров запуска."""
     integer_values = {
         "Количество городов": (n_cities, 5, 100),
-        "Размер популяции": (pop_size, 10, 1000),
+        "Размер популяции": (pop_size, 20, 1000),
         "Количество поколений": (generations, 1, 1000),
         "Размер элитной группы": (elite_size, 0, pop_size - 1 if isinstance(pop_size, int) else 0),
         "Размер турнира": (tournament_k, 2, pop_size if isinstance(pop_size, int) else 1),

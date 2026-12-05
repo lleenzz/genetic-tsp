@@ -16,7 +16,45 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+}
+
+html,
 body {
+  overflow-x: clip;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--TBlue) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-button {
+  background-color: var(--TBlue);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-button:hover {
+  background-color: var(--TBlue);
+}
+
+body {
+  min-height: 100%;
   font-family: "Montserrat", sans-serif;
   font-size: 16px;
   font-weight: 400;

@@ -1,10 +1,11 @@
 import React from "react";
 import "./Button.scss";
 
-const Button = ({ text, variant = "", onClick }) => {
+const Button = ({ text, icon, variant = "", onClick, disabled = false, className = "", ariaLabel }) => {
   return (
-    <button className={`btn ${variant}`} onClick={onClick}>
-      {text}
+    <button type="button" className={`btn ${variant} ${className}`} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
+      {icon && <span className="btn__icon">{icon}</span>}
+      <span>{text}</span>
     </button>
   );
 };

@@ -2,180 +2,276 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import ControlPanel from "./components/ControlPanel/ControlPanel";
 import TSPVisualizer from "./components/TSPVisualizer/TSPVisualizer";
 import AlgorithmHistory from "./components/AlgorithmHistory/AlgorithmHistory";
+import EvolutionPanel from "./components/EvolutionPanel/EvolutionPanel";
 import "./App.scss";
 
-const generateRandomCities = (
-  count,
-  width = 800,
-  height = 600,
-  padding = 50,
-) => {
-  return Array.from({ length: count }, (_, index) => ({
-    id: index,
-    x: Math.floor(Math.random() * (width - padding * 2)) + padding,
-    y: Math.floor(Math.random() * (height - padding * 2)) + padding,
-  }));
+const DEFAULT_SETTINGS = { citiesCount: 25, populationSize: 200, generations: 200, mutationRate: 0.02, seed: 42, speedMs: 150 };
+
+const packRoute = (route) => Uint8Array.from(route || []);
+
+const packSnapshot = (data) => {
+  const population = data.population || [];
+  const cityCount = population[0]?.route?.length || data.best_route?.length || 0;
+  const routes = new Uint8Array(population.length * cityCount);
+  const lengths = new Float64Array(population.length);
+  let bestIndex = 0;
+  let bestLength = Infinity;
+
+  population.forEach((individual, index) => {
+    routes.set(individual.route, index * cityCount);
+    lengths[index] = individual.length;
+    if (individual.length < bestLength) {
+      bestLength = individual.length;
+      bestIndex = index;
+    }
+  });
+
+  const sourceOperators = data.operators;
+  const operators = sourceOperators ? {
+    parent1: packRoute(sourceOperators.parent1),
+    parent2: packRoute(sourceOperators.parent2),
+    cut: sourceOperators.cut,
+    child_before_mutation: packRoute(sourceOperators.child_before_mutation),
+    child_after_mutation: packRoute(sourceOperators.child_after_mutation),
+    swaps: Uint8Array.from((sourceOperators.swaps || []).flat()),
+  } : null;
+
+  return {
+    generation: data.generation,
+    populationSize: population.length,
+    cityCount,
+    routes,
+    lengths,
+    bestIndex,
+    best_length: Number.isFinite(data.best_length) ? data.best_length : bestLength,
+    mean_length: data.mean_length,
+    operators,
+  };
+};
+
+const unpackRoute = (snapshot, index) => {
+  if (!snapshot || index < 0 || index >= snapshot.populationSize) return [];
+  const start = index * snapshot.cityCount;
+  return Array.from(snapshot.routes.subarray(start, start + snapshot.cityCount));
 };
 
 function App() {
-  const [settings, setSettings] = useState({
-    citiesCount: 25,
-    populationSize: 200,
-    generations: 200,
-    mutationRate: 0.02,
-    seed: 42,
-  });
-
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [cities, setCities] = useState([]);
   const [currentPath, setCurrentPath] = useState([]);
-  const [isRunning, setIsRunning] = useState(false);
-  const [bestLength, setBestLength] = useState(null);
-  const [currentGenIndex, setCurrentGenIndex] = useState(0);
-  const [history, setHistory] = useState([]);
-
+  const [status, setStatus] = useState("idle");
+  const [error, setError] = useState("");
+  const [view, setView] = useState("route");
+  const [generationState, setGenerationState] = useState({});
+  const [latestGeneration, setLatestGeneration] = useState(0);
+  const [viewedGeneration, setViewedGeneration] = useState(0);
+  const [selectedSnapshot, setSelectedSnapshot] = useState(null);
+  const [isFollowingLatest, setIsFollowingLatest] = useState(true);
+  const [selectedIndividual, setSelectedIndividual] = useState(null);
+  const [showingGlobalBest, setShowingGlobalBest] = useState(false);
+  const populationHistoryRef = useRef([]);
+  const followLatestRef = useRef(true);
   const wsRef = useRef(null);
+  const resetRef = useRef(false);
+  const stepRef = useRef(false);
 
-  const handleGenerateCities = useCallback(() => {
-    const newCities = generateRandomCities(settings.citiesCount);
-    setCities(newCities);
-    setCurrentPath(newCities.map((_, index) => index));
-  }, [settings.citiesCount]);
-
-  useEffect(() => {
-    handleGenerateCities();
-  }, [handleGenerateCities]);
-
-  useEffect(() => {
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-      }
-    };
+  const loadPreviewCities = useCallback(async (count, seed) => {
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/api/cities?n=${count}&seed=${seed}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "Не удалось загрузить города");
+      setCities(data);
+      setCurrentPath(data.map((_, index) => index));
+    } catch (e) {
+      setError(`Не удалось загрузить исходные города. Проверьте backend: ${e.message}`);
+    }
   }, []);
 
-  const handleSettingChange = (key, value) => {
-    setSettings((prev) => ({ ...prev, [key]: value }));
+  useEffect(() => {
+    loadPreviewCities(settings.citiesCount, settings.seed);
+  }, [settings.citiesCount, settings.seed, loadPreviewCities]);
+
+  useEffect(() => () => wsRef.current?.close(), []);
+
+  const handleSettingChange = (key, value) => setSettings((previous) => ({ ...previous, [key]: value }));
+  const sendCommand = (action) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ action }));
   };
 
   const handleRun = () => {
-    if (wsRef.current) {
-      wsRef.current.close();
-    }
-
-    setIsRunning(true);
-    setCurrentGenIndex(0);
-    setBestLength(null);
-    setHistory([]);
-
-    const ws = new WebSocket("ws://localhost:8000/ws/solve");
+    wsRef.current?.close();
+    resetRef.current = false;
+    stepRef.current = false;
+    setError("");
+    populationHistoryRef.current = [];
+    followLatestRef.current = true;
+    setLatestGeneration(0);
+    setViewedGeneration(0);
+    setSelectedSnapshot(null);
+    setIsFollowingLatest(true);
+    setGenerationState({});
+    setSelectedIndividual(null);
+    setShowingGlobalBest(false);
+    setStatus("connecting");
+    setView("route");
+    const ws = new WebSocket("ws://127.0.0.1:8000/ws/solve");
     wsRef.current = ws;
-
-    ws.onopen = () => {
-      ws.send(
-        JSON.stringify({
-          n_cities: settings.citiesCount,
-          pop_size: settings.populationSize,
-          generations: settings.generations,
-          mutation_rate: settings.mutationRate,
-          seed: settings.seed,
-        }),
-      );
-    };
-
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-
-      if (data.type === "init") {
-        setCities(data.cities);
-        setCurrentPath(data.route);
-        setBestLength(data.length);
-        setCurrentGenIndex(data.generation);
-        setHistory(data.history ?? []);
-      } else if (data.type === "update" || data.type === "done") {
-        setCurrentPath(data.route);
-        setBestLength(data.length);
-        setCurrentGenIndex(data.generation);
-        setHistory(data.history ?? []);
-
-        if (data.type === "done") {
-          setIsRunning(false);
-          ws.close();
+    ws.onopen = () => ws.send(JSON.stringify({
+      n_cities: settings.citiesCount,
+      pop_size: settings.populationSize,
+      generations: settings.generations,
+      mutation_rate: settings.mutationRate,
+      seed: settings.seed,
+      speed_ms: settings.speedMs,
+    }));
+    ws.onmessage = ({ data: raw }) => {
+      let data;
+      try { data = JSON.parse(raw); } catch { setError("Сервер прислал некорректный ответ."); return; }
+      if (data.type === "error") {
+        setError(data.message || "Не удалось запустить алгоритм.");
+        setStatus("idle");
+        ws.close();
+        return;
+      }
+      if (data.type === "init" || data.type === "update" || data.type === "done") {
+        const compactSnapshot = packSnapshot(data);
+        populationHistoryRef.current[data.generation] = compactSnapshot;
+        setLatestGeneration(data.generation);
+        setGenerationState({
+          generation: data.generation,
+          global_best_length: data.global_best_length,
+          compute_seconds: data.compute_seconds,
+          history: data.history || [],
+        });
+        if (followLatestRef.current) {
+          setViewedGeneration(data.generation);
+          setSelectedSnapshot(compactSnapshot);
         }
+        if (data.cities) setCities(data.cities);
+        setCurrentPath(data.global_best_route || data.best_route || []);
+        if (data.type === "done") setStatus("completed");
+        else if (data.type === "update" && stepRef.current) {
+          stepRef.current = false;
+          setStatus("paused");
+        } else setStatus("running");
+      } else if (data.type === "paused") setStatus("paused");
+      else if (data.type === "resumed") setStatus("running");
+      else if (data.type === "reset") {
+        resetRef.current = true;
+        populationHistoryRef.current = [];
+        followLatestRef.current = true;
+        setLatestGeneration(0);
+        setViewedGeneration(0);
+        setSelectedSnapshot(null);
+        setIsFollowingLatest(true);
+        setGenerationState({});
+        setSelectedIndividual(null);
+        setShowingGlobalBest(false);
+        setStatus("idle");
       }
     };
-
-    ws.onerror = (error) => {
-      console.error("Ошибка WebSocket:", error);
-      setIsRunning(false);
-    };
-
+    ws.onerror = () => setError("Ошибка соединения с backend. Проверьте, что сервер запущен.");
     ws.onclose = () => {
-      setIsRunning(false);
+      if (resetRef.current) { setStatus("idle"); return; }
+      setStatus((previous) => previous === "completed" ? previous : "idle");
     };
   };
 
   const handleReset = () => {
-    if (wsRef.current) {
-      wsRef.current.close();
+    resetRef.current = true;
+    stepRef.current = false;
+    sendCommand("reset");
+    wsRef.current?.close();
+    wsRef.current = null;
+    setSettings(DEFAULT_SETTINGS);
+    setStatus("idle");
+    setError("");
+    setGenerationState({});
+    populationHistoryRef.current = [];
+    followLatestRef.current = true;
+    setLatestGeneration(0);
+    setViewedGeneration(0);
+    setSelectedSnapshot(null);
+    setIsFollowingLatest(true);
+    setSelectedIndividual(null);
+    setShowingGlobalBest(false);
+    loadPreviewCities(DEFAULT_SETTINGS.citiesCount, DEFAULT_SETTINGS.seed);
+    setView("route");
+  };
+
+  const chooseIndividual = (individual) => {
+    const snapshot = populationHistoryRef.current[individual.generation];
+    if (snapshot) {
+      followLatestRef.current = false;
+      setIsFollowingLatest(false);
+      setViewedGeneration(individual.generation);
+      setSelectedSnapshot(snapshot);
     }
+    setShowingGlobalBest(false);
+    setSelectedIndividual(individual);
+  };
+  const showBestRoute = () => {
+    const snapshot = populationHistoryRef.current[latestGeneration];
+    if (snapshot) {
+      followLatestRef.current = true;
+      setIsFollowingLatest(true);
+      setViewedGeneration(latestGeneration);
+      setSelectedSnapshot(snapshot);
+    }
+    setSelectedIndividual(null);
+    setShowingGlobalBest(true);
+  };
+  const selectGeneration = (generation) => {
+    const nextGeneration = Math.max(0, Math.min(latestGeneration, Math.round(generation)));
+    const snapshot = populationHistoryRef.current[nextGeneration];
+    if (!snapshot) return;
+    const followLatest = nextGeneration === latestGeneration;
+    followLatestRef.current = followLatest;
+    setIsFollowingLatest(followLatest);
+    setViewedGeneration(nextGeneration);
+    setSelectedSnapshot(snapshot);
+    setSelectedIndividual(null);
+    setShowingGlobalBest(false);
+  };
+  const displayedBestRoute = selectedSnapshot ? unpackRoute(selectedSnapshot, selectedSnapshot.bestIndex) : currentPath;
+  const displayedPath = selectedIndividual?.route || (showingGlobalBest ? currentPath : displayedBestRoute);
 
-    setIsRunning(false);
-    setCurrentGenIndex(0);
-    setBestLength(null);
-    setHistory([]);
-
-    setSettings({
-      citiesCount: 25,
-      populationSize: 200,
-      generations: 200,
-      mutationRate: 0.02,
-      seed: 42,
-    });
-
-    handleGenerateCities();
+  const handleStep = () => {
+    stepRef.current = true;
+    sendCommand("step");
   };
 
   return (
     <div className="app-layout">
-      <ControlPanel
-        settings={settings}
-        onChange={handleSettingChange}
-        onRun={handleRun}
-        onReset={handleReset}
-      />
-
+      <ControlPanel settings={settings} onChange={handleSettingChange} status={status}
+        onRun={handleRun} onPause={() => sendCommand("pause")} onContinue={() => sendCommand("continue")}
+        onStep={handleStep} onReset={handleReset} error={error} />
       <main className="app-main">
         <div className="app-stats">
           <h2 className="app-title">Визуализация генетического алгоритма</h2>
-
           <p className="app-subtitle">Решение задачи коммивояжёра (TSP)</p>
-
           <div className="app-stats__values">
-            <h4>
-              Поколение:{" "}
-              <strong>
-                {currentGenIndex} / {settings.generations}
-              </strong>
-            </h4>
-
-            <h4>
-              Длина пути:{" "}
-              <strong>{bestLength !== null ? bestLength : "—"}</strong>
-            </h4>
+            <h4>Поколение: <strong>{viewedGeneration} / {settings.generations}</strong></h4>
+            <h4>Лучшая длина: <strong>{Number.isFinite(showingGlobalBest ? generationState.global_best_length : selectedSnapshot?.best_length)
+              ? (showingGlobalBest ? generationState.global_best_length : selectedSnapshot.best_length).toFixed(2) : "—"}</strong></h4>
+            {status === "completed" && <h4>Время вычислений: <strong>{Number(generationState.compute_seconds || 0).toFixed(3)} с</strong></h4>}
           </div>
         </div>
-
-        <div className="app-visualizer">
-          <TSPVisualizer
-            cities={cities}
-            currentPath={currentPath}
-            width={800}
-            height={600}
-          />
+        <nav className="main-tabs" aria-label="Представление алгоритма">
+          <button className={view === "route" ? "is-active" : ""} onClick={() => setView("route")}>Маршрут</button>
+          <button className={view === "generation" ? "is-active" : ""} onClick={() => setView("generation")}>Популяция и операторы</button>
+        </nav>
+        <div className={`app-content app-content--${view}`}>
+          {view === "route" ? <div className="app-visualizer">
+            {selectedIndividual && <button className="best-route-button" onClick={showBestRoute}>Лучший маршрут</button>}
+            <TSPVisualizer cities={cities} currentPath={displayedPath} width={800} height={600} />
+          </div>
+            : <EvolutionPanel snapshot={selectedSnapshot} latestGeneration={latestGeneration} viewedGeneration={viewedGeneration}
+              isFollowingLatest={isFollowingLatest} onSelectGeneration={selectGeneration} onSelectRoute={chooseIndividual}
+              selectedIndividual={selectedIndividual} onShowRoute={() => setView("route")} />}
         </div>
       </main>
-
-      <AlgorithmHistory history={history} />
+      <AlgorithmHistory history={generationState.history || []} />
     </div>
   );
 }

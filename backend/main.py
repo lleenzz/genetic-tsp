@@ -40,7 +40,7 @@ def validate_request(data):
 async def preview_cities(n: int = 25, seed: int = 42):
     """Возвращает тот же детерминированный набор точек, что использует запуск."""
     try:
-        validate_parameters(n, 10, 1, 0.02, 0, 2)
+        validate_parameters(n, 20, 1, 0.02, 0, 2)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if isinstance(seed, bool):

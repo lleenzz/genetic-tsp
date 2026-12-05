@@ -4,6 +4,7 @@
   max-width: 100%;
   min-width: 0;
   height: 100vh;
+  max-height: 100vh;
   min-height: 0;
   padding: 28px 20px 20px;
   background-color: var(--TDarkGray);
@@ -12,7 +13,9 @@
   flex-direction: column;
   flex-shrink: 0;
   gap: 24px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-self: start;
 
   &__header {
     display: flex;
@@ -33,7 +36,7 @@
   }
 
   &__table-section {
-    min-height: 0;
+    min-height: 360px;
     flex: 3 1 0;
     display: flex;
     flex-direction: column;
@@ -86,17 +89,6 @@
     min-height: 0;
     flex: 1;
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--TBlue) transparent;
-
-    &::-webkit-scrollbar {
-      width: 5px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background-color: var(--TBlue);
-      border-radius: 8px;
-    }
   }
 
   &__table-row {
@@ -118,8 +110,10 @@
   }
 
   &__chart-section {
-    flex: 2 1 0;
+    flex: 0 0 auto;
     grid-area: chart;
+    width: 100%;
+    box-sizing: border-box;
     min-width: 0;
     min-height: 0;
     height: auto;
@@ -149,9 +143,13 @@
 
   &__chart {
     box-sizing: border-box;
-    flex: 1;
-    min-height: 0;
+    flex: 0 0 auto;
+    height: clamp(210px, 26vh, 280px);
+    min-height: 210px;
+    max-height: 280px;
     width: 100%;
+    min-width: 0;
+    aspect-ratio: 1.25;
     display: flex;
     align-items: stretch;
     justify-content: center;
@@ -200,11 +198,17 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+
+    &.is-best { stroke: var(--TBlue); }
+    &.is-mean { stroke: #bb8cff; stroke-dasharray: 6 4; }
   }
 
-  &__chart-point {
-    fill: var(--TBlue);
-  }
+  &__chart-point.is-best { fill: var(--TBlue); }
+  &__chart-point.is-mean { fill: #bb8cff; }
+  &__legend { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--TWhite); opacity: .7; font-size: .75rem; }
+  &__legend span { display: flex; align-items: center; gap: 5px; }
+  &__legend i { width: 14px; height: 3px; display: inline-block; background: var(--TBlue); }
+  &__legend i.is-mean { background: #bb8cff; }
 }
 
 // Планшеты
@@ -212,6 +216,7 @@
   .algorithm-history {
     height: auto;
     min-height: 0;
+    max-height: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -262,11 +267,12 @@
   }
 }
 
-// Телефоны
-@media (max-width: 450px) {
+// Узкие панели
+@media (max-width: 900px) {
   .algorithm-history {
     height: auto;
     min-height: 0;
+    max-height: none;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     grid-template-areas:
@@ -297,5 +303,23 @@
       height: 220px;
       min-height: 220px;
     }
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .algorithm-history__chart-section {
+    min-height: 0;
+    height: auto;
+  }
+}
+
+@media (max-width: 450px) {
+  .algorithm-history {
+    padding: 20px 16px;
+  }
+
+  .algorithm-history__table-section {
+    height: 320px;
+    min-height: 220px;
   }
 }

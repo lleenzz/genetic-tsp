@@ -2,13 +2,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   padding: 8px 16px;
   border-radius: 32px;
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
+  min-width: 0;
   height: 40px;
+
+  &__icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 16px; width: 16px; height: 16px; }
+  &__icon svg { display: block; width: 16px; height: 16px; }
 
   &:disabled {
     opacity: 0.4;

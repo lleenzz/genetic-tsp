@@ -8,6 +8,9 @@ const SliderInput = ({
   min = 0,
   max = 100,
   step = 1,
+  disabled = false,
+  hideLabel = false,
+  hideNumber = false,
 }) => {
   const [textValue, setTextValue] = useState(value);
 
@@ -60,8 +63,8 @@ const SliderInput = ({
   return (
     <div className="slider-input-group">
       <div className="slider-header">
-        <label className="slider-label">{label}</label>
-        <input
+        {!hideLabel && <label className="slider-label">{label}</label>}
+        {!hideNumber && <input
           type="number"
           className="slider-number-field"
           value={textValue}
@@ -70,16 +73,19 @@ const SliderInput = ({
           min={min}
           max={max}
           step={step}
-        />
+          disabled={disabled}
+        />}
       </div>
       <input
         type="range"
         className="slider-range-field"
+        aria-label={label}
         value={value}
         onChange={handleRangeChange}
         min={min}
         max={max}
         step={step}
+        disabled={disabled}
       />
     </div>
   );

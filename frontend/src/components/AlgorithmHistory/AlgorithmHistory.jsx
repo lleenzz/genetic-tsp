@@ -49,15 +49,13 @@ const AlgorithmHistory = ({ history = [] }) => {
     return () => observer.disconnect();
   }, []);
 
-  const values = useMemo(
-    () => history.map(Number).filter(Number.isFinite),
-    [history],
-  );
-
-  const bestValue = values.length ? Math.min(...values).toFixed(2) : "—";
+  const bestValues = useMemo(() => history.map((item) => Number(typeof item === "object" ? item.best : item)).filter(Number.isFinite), [history]);
+  const meanValues = useMemo(() => history.map((item) => Number(typeof item === "object" ? item.mean : item)).filter(Number.isFinite), [history]);
+  const values = [...bestValues, ...meanValues];
+  const bestValue = bestValues.length ? Math.min(...bestValues).toFixed(2) : "—";
 
   const chart = useMemo(() => {
-    if (!values.length) return null;
+    if (!bestValues.length) return null;
 
     const { width, height } = chartSize;
 
@@ -106,16 +104,16 @@ const AlgorithmHistory = ({ history = [] }) => {
     const plotWidth = right - left;
     const plotHeight = bottom - top;
 
-    const points = values.map((value, index) => {
+    const makePoints = (series) => series.map((value, index) => {
       const x =
-        values.length === 1
+        series.length === 1
           ? left + plotWidth / 2
-          : left + (index / (values.length - 1)) * plotWidth;
+          : left + (index / (series.length - 1)) * plotWidth;
 
       const y = top + ((axisMax - value) / (axisMax - axisMin)) * plotHeight;
 
       return `${x},${y}`;
-    });
+    }).join(" ");
 
     const yTicks = [];
 
@@ -131,19 +129,20 @@ const AlgorithmHistory = ({ history = [] }) => {
     }
 
     const xLabels = [
-      ...new Set([1, Math.ceil(values.length / 2), values.length]),
+      ...new Set([1, Math.ceil(bestValues.length / 2), bestValues.length]),
     ];
 
     const xTicks = xLabels.map((generation) => ({
       label: String(generation),
       x:
-        values.length === 1
+      bestValues.length === 1
           ? left + plotWidth / 2
-          : left + ((generation - 1) / (values.length - 1)) * plotWidth,
+          : left + ((generation - 1) / (bestValues.length - 1)) * plotWidth,
     }));
 
     return {
-      points: points.join(" "),
+      bestPoints: makePoints(bestValues),
+      meanPoints: makePoints(meanValues),
       yTicks,
       xTicks,
       left,
@@ -153,7 +152,7 @@ const AlgorithmHistory = ({ history = [] }) => {
       width,
       height,
     };
-  }, [values, chartSize]);
+  }, [bestValues, meanValues, chartSize]);
 
   return (
     <aside className="algorithm-history">
@@ -171,12 +170,12 @@ const AlgorithmHistory = ({ history = [] }) => {
           </div>
 
           <div className="algorithm-history__table-body" ref={tableRef}>
-            {values.length === 0 ? (
+            {bestValues.length === 0 ? (
               <div className="algorithm-history__empty">
                 История появится после запуска алгоритма
               </div>
             ) : (
-              values.map((length, index) => (
+              bestValues.map((length, index) => (
                 <div className="algorithm-history__table-row" key={index}>
                   <span>{index + 1}</span>
                   <span>{length.toFixed(2)}</span>
@@ -194,6 +193,7 @@ const AlgorithmHistory = ({ history = [] }) => {
         </div>
 
         <h4 className="algorithm-history__section-title">График сходимости</h4>
+        <div className="algorithm-history__legend"><span><i className="is-best" /> Лучшее в поколении</span><span><i className="is-mean" /> Среднее</span></div>
 
         <div className="algorithm-history__chart" ref={chartRef}>
           {!chart ? (
@@ -274,21 +274,25 @@ const AlgorithmHistory = ({ history = [] }) => {
                 Длина маршрута
               </text>
 
-              {values.length > 1 && (
+              {bestValues.length > 1 && (
                 <polyline
-                  points={chart.points}
-                  className="algorithm-history__chart-line"
+                  points={chart.bestPoints}
+                  className="algorithm-history__chart-line is-best"
                 />
               )}
 
-              {values.length === 1 && (
+              {meanValues.length > 1 && <polyline points={chart.meanPoints} className="algorithm-history__chart-line is-mean" />}
+
+              {bestValues.length === 1 && (
                 <circle
-                  cx={(chart.left + chart.right) / 2}
-                  cy={(chart.top + chart.bottom) / 2}
+                  cx={Number(chart.bestPoints.split(" ")[0].split(",")[0])}
+                  cy={Number(chart.bestPoints.split(" ")[0].split(",")[1])}
                   r="4"
-                  className="algorithm-history__chart-point"
+                  className="algorithm-history__chart-point is-best"
                 />
               )}
+
+              {meanValues.length === 1 && <circle cx={Number(chart.meanPoints.split(" ")[0].split(",")[0])} cy={Number(chart.meanPoints.split(" ")[0].split(",")[1])} r="4" className="algorithm-history__chart-point is-mean" />}
 
               {chart.xTicks.map((tick, index) => (
                 <text

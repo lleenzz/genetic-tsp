@@ -1,7 +1,9 @@
 .app-layout {
   width: 100%;
-  min-height: 100vh;
   height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  min-height: 0;
   display: grid;
   grid-template-columns:
     minmax(0, 1fr)
@@ -14,13 +16,15 @@
 .app-main {
   min-width: 0;
   min-height: 0;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   padding: 24px;
-  gap: 16px;
+  gap: 12px;
   background-color: var(--TBlack);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   box-sizing: border-box;
 }
 
@@ -55,9 +59,27 @@
   min-width: 0;
   min-height: 0;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: center;
 }
+
+.best-route-button {
+  align-self: flex-end;
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 6px;
+  color: var(--TWhite);
+  background: var(--TDarkGray);
+}
+
+.main-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; min-width: 0; }
+.main-tabs button { min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; color: var(--TWhite); background: var(--TDarkGray); cursor: pointer; }
+.main-tabs button.is-active { color: var(--TBlue); border-color: var(--TBlue); }
+.app-content { min-height: 0; flex: 1 1 auto; display: flex; min-width: 0; overflow: visible; }
+.app-content .app-visualizer { width: 100%; }
 
 @media (max-width: 1400px) {
   .app-layout {
@@ -72,37 +94,42 @@
   .app-layout {
     height: auto;
     min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     grid-template-areas:
       "controls visual"
       "history history";
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
     align-items: stretch;
   }
 
   .control-panel {
     grid-area: controls;
     width: 100%;
-    height: auto;
+    min-height: 0;
     min-width: 0;
+    height: 100vh;
+    max-height: 100vh;
   }
 
   .app-main {
     grid-area: visual;
     width: 100%;
     height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
     min-width: 0;
-    min-height: 0;
     padding: 20px;
     overflow: visible;
   }
 
-  .app-visualizer {
-    width: 100%;
-    flex: none;
-    aspect-ratio: 4 / 3;
-  }
+  .app-content { min-height: 0; flex: none; overflow: visible; }
+  .app-content--route { width: 100%; aspect-ratio: 4 / 3; }
+  .app-content--generation { min-height: 460px; }
+
+  .app-visualizer { width: 100%; min-height: 0; flex: 1 1 auto; }
 
   .algorithm-history {
     grid-area: history;
@@ -112,7 +139,7 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .app-layout {
     height: auto;
     min-height: 100vh;
@@ -125,6 +152,9 @@
     order: 1;
     width: 100%;
     height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   .app-main {
@@ -132,15 +162,15 @@
     width: 100%;
     height: auto;
     min-height: 0;
-    padding: 20px;
+    padding: 20px clamp(16px, 3vw, 24px);
     overflow: visible;
   }
 
-  .app-visualizer {
-    width: 100%;
-    flex: none;
-    aspect-ratio: 4 / 3;
-  }
+  .app-content { width: 100%; min-height: 0; flex: none; }
+  .app-content--route { aspect-ratio: 4 / 3; }
+  .app-content--generation { min-height: 400px; }
+
+  .app-visualizer { width: 100%; min-height: 0; flex: 1 1 auto; }
 
   .algorithm-history {
     order: 3;
@@ -152,4 +182,9 @@
   .app-main {
     padding: 16px;
   }
+}
+
+@media (max-width: 480px) {
+  .app-content--generation { min-height: 380px; }
+  .app-stats__values { gap: 8px 14px; }
 }
