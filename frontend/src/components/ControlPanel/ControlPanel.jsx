@@ -1,18 +1,36 @@
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import SliderInput from "../SliderInput/SliderInput";
 import Button from "../Button/Button";
 import InfoIcon from "../../assets/icons/InfoIcon";
 import ControlIcon from "../../assets/icons/ControlIcon";
+import HelpModal from "../HelpModal/HelpModal";
 import "./ControlPanel.scss";
 
 const ControlPanel = ({ settings, onChange, status, onRun, onPause, onContinue, onStep, onReset, error }) => {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const infoButtonRef = useRef(null);
   const locked = ["connecting", "running", "paused"].includes(status);
+  const openHelp = () => setIsInfoOpen(true);
+  const closeHelp = useCallback(() => setIsInfoOpen(false), []);
 
   return (
     <aside className="control-panel">
       <div className="panel-header">
-        <h2>Параметры</h2>
+        <div className="panel-header__title-row">
+          <h2>Параметры</h2>
+          <button
+            ref={infoButtonRef}
+            type="button"
+            className="panel-info-button"
+            onClick={openHelp}
+            aria-label="Информация о генетическом алгоритме"
+            aria-haspopup="dialog"
+            aria-expanded={isInfoOpen}
+            title="Информация"
+          >
+            <InfoIcon aria-hidden="true" />
+          </button>
+        </div>
         <p>Настройки генетического алгоритма</p>
       </div>
       <div className="panel-inputs">
@@ -35,51 +53,7 @@ const ControlPanel = ({ settings, onChange, status, onRun, onPause, onContinue, 
           <Button text="Сбросить" icon={<ControlIcon name="reset" />} variant="btn-outline" onClick={onReset} />
         </div>
       </div>
-      <button
-        type="button"
-        className={`panel-info-button ${isInfoOpen ? "is-active" : ""}`}
-        onClick={() => setIsInfoOpen((previous) => !previous)}
-        aria-label="Информация о генетическом алгоритме"
-        aria-expanded={isInfoOpen}
-        title="Информация"
-      >
-        <InfoIcon />
-      </button>
-      {isInfoOpen && (
-        <div className="panel-info">
-          <h3>О генетическом алгоритме</h3>
-          <p>
-            Генетический алгоритм – это метод оптимизации, основанный на
-            принципах естественного отбора. Он постепенно улучшает набор
-            возможных решений, чтобы найти наиболее подходящий результат.
-          </p>
-          <h4>Основные параметры</h4>
-          <ul>
-            <li>
-              <strong>Количество городов</strong> – число точек, которые
-              необходимо посетить.
-            </li>
-            <li>
-              <strong>Размер популяции</strong> – количество вариантов маршрута
-              в каждом поколении.
-            </li>
-            <li>
-              <strong>Количество поколений</strong> – число этапов
-              последовательного улучшения решений.
-            </li>
-            <li>
-              <strong>Шанс мутации</strong> – вероятность случайного изменения
-              маршрута для сохранения разнообразия решений.
-            </li>
-          </ul>
-          <h4>Зачем это нужно?</h4>
-          <p>
-            Генетический алгоритм помогает находить короткие маршруты для задачи
-            коммивояжёра. Визуализация показывает, как меняется найденное
-            решение, а график позволяет наблюдать за сходимостью алгоритма.
-          </p>
-        </div>
-      )}
+      <HelpModal isOpen={isInfoOpen} onClose={closeHelp} returnFocusRef={infoButtonRef} />
     </aside>
   );
 };

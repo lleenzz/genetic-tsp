@@ -1,0 +1,125 @@
+.help-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.58);
+}
+
+.help-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 32px);
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: var(--TWhite);
+  background: var(--TDarkGray);
+  box-shadow: 0 18px 56px rgba(0, 0, 0, 0.38);
+}
+
+.help-modal__close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 0;
+  color: var(--TWhite);
+  background: transparent;
+  transition: none;
+}
+
+.help-modal__close svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.help-modal__close:hover {
+  color: var(--TWhite);
+  border-color: transparent;
+  background: transparent;
+}
+
+.help-modal__close:focus,
+.help-modal__close:focus-visible,
+.help-modal__close:active {
+  color: var(--TWhite);
+  border-color: transparent;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.help-modal__content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px 32px 32px;
+  scrollbar-gutter: stable;
+}
+
+.help-modal__content h3,
+.help-modal__content h4,
+.help-modal__content p {
+  margin: 0;
+}
+
+.help-modal__content h3 {
+  padding-right: 40px;
+}
+
+.help-modal__content h4 {
+  opacity: 0.85;
+}
+
+.help-modal__content p,
+.help-modal__content li {
+  opacity: 0.72;
+}
+
+.help-modal__content ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 20px;
+}
+
+.help-modal__content strong {
+  color: var(--TWhite);
+  opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .help-modal-overlay {
+    padding: 12px;
+  }
+
+  .help-modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .help-modal__content {
+    padding: 24px 20px;
+  }
+
+  .help-modal__close {
+    top: 10px;
+    right: 10px;
+  }
+}

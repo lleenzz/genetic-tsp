@@ -32,7 +32,7 @@
 
 .evolution-tabs button.is-active { border-color: var(--TBlue); color: var(--TBlue); }
 .population-view, .operators-view { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; overflow: hidden; }
-.population-generation { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; }
+.population-generation { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; padding-top: 4px; }
 .population-generation__heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-width: 0; gap: 8px 10px; }
 .population-generation__heading h3 { flex: 0 1 auto; max-width: 100%; margin: 0; font-size: .95rem; line-height: 1.35; font-weight: 600; }
 .population-generation__navigation { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; min-width: 0; gap: 6px; font-size: .82rem; font-variant-numeric: tabular-nums; }

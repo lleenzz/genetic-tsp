@@ -19,6 +19,14 @@
     flex-direction: column;
     gap: 4px;
 
+    &__title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
     h2 {
       color: var(--TWhite);
     }
@@ -62,73 +70,33 @@
   }
 
   .panel-info-button {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    padding: 4px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 6px;
     border: none;
     background-color: transparent;
-    color: var(--TBlack);
+    color: var(--TWhite);
     cursor: pointer;
-    transition: color 0.2s ease;
-    align-self: flex-end;
+    transition: none;
 
     svg {
-      width: 32px;
-      height: 32px;
+      display: block;
+      width: 22px;
+      height: 22px;
     }
 
-    &.is-active {
-      color: var(--TWhite);
-    }
-
-    &:hover {
-      color: var(--TWhite);
-    }
-  }
-
-  .panel-info {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--TWhite);
-
-    h3,
-    h4,
-    p {
-      margin: 0;
-    }
-
-    h3 {
-      opacity: 1;
-    }
-
-    h4 {
-      opacity: 0.85;
-    }
-
-    p,
-    li {
-      opacity: 0.65;
-    }
-
-    ul {
-      margin: 0;
-      padding-left: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    strong {
-      color: var(--TWhite);
-      opacity: 1;
+    &:hover,
+    &[aria-expanded="true"] {
+      color: var(--TBlue);
+      background-color: transparent;
+      border-color: transparent;
+      outline: none;
+      box-shadow: none;
     }
   }
 }
@@ -140,15 +108,6 @@
 
     .panel-inputs {
       gap: 18px;
-    }
-
-    .panel-actions + .panel-info-button {
-      margin-top: -10px;
-    }
-
-    .panel-info {
-      margin-top: -8px;
-      padding-top: 16px;
     }
   }
 }
@@ -168,15 +127,6 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
-
-    .panel-actions + .panel-info-button {
-      margin-top: 0;
-    }
-
-    .panel-info {
-      margin-top: 0;
-      padding-top: 20px;
-    }
   }
 }
 
@@ -189,16 +139,5 @@
     min-width: 0;
     max-width: 100%;
     white-space: normal;
-  }
-}
-
-@media (max-width: 420px) {
-  .control-panel {
-    .panel-info-button {
-      svg {
-        width: 28px;
-        height: 28px;
-      }
-    }
   }
 }
