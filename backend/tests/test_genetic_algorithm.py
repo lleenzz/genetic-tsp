@@ -1,6 +1,17 @@
 
 import pytest
-import genetic_algorithm as ga
+from backend import genetic_algorithm as ga
+
+
+class FixedSample:
+    """Возвращает заранее заданную выборку для детерминированных тестов."""
+
+    def __init__(self, result):
+        self.result = result
+
+    def sample(self, population, k):
+        assert k == len(self.result)
+        return self.result
 
 
 def test_distance():
@@ -18,6 +29,7 @@ def test_generate_cities_reproducibility():
 
     assert cities1 == cities2
     assert len(cities1) == 10
+    assert all(0 <= coordinate <= 100 for city in cities1 for coordinate in city)
 
 
 def test_route_length():
@@ -59,14 +71,12 @@ def test_select():
 
     population = [other_route1, best_route, other_route2]
 
-    original_sample = ga.random.sample
-
-    ga.random.sample = lambda population, k: population[:k]
-
-    try:
-        selected = ga.select(population, cities, k=3)
-    finally:
-        ga.random.sample = original_sample
+    selected = ga.select(
+        population,
+        cities,
+        k=3,
+        rng=FixedSample([other_route1, best_route, other_route2]),
+    )
 
     assert selected == best_route
 
@@ -82,18 +92,12 @@ def test_crossover():
     assert sorted(child) == list(range(6))
 
 
-def test_crossover_preserves_parent_segment(monkeypatch):
+def test_crossover_preserves_parent_segment():
     """Проверка сохранения фрагмента первого родителя."""
     parent1 = [0, 1, 2, 3, 4, 5]
     parent2 = [5, 4, 3, 2, 1, 0]
 
-    monkeypatch.setattr(
-        ga.random,
-        "sample",
-        lambda population, k: [1, 3]
-    )
-
-    child = ga.crossover(parent1, parent2)
+    child = ga.crossover(parent1, parent2, rng=FixedSample([1, 3]))
 
     assert child[1:4] == parent1[1:4]
 
@@ -158,15 +162,30 @@ def test_validate_parameters_rejects_invalid_values():
     invalid_cases = [
         (4, 20, 10, 0.1, 2, 3),
         (10, 5, 10, 0.1, 2, 3),
+        (10, 19, 10, 0.1, 2, 3),
         (10, 20, 0, 0.1, 2, 3),
         (10, 20, 10, 1.1, 2, 3),
         (10, 20, 10, 0.1, 20, 3),
         (10, 20, 10, 0.1, 2, 21),
         (10, 20.0, 10, 0.1, 2, 3),
+        (101, 20, 10, 0.1, 2, 3),
+        (10, 1001, 10, 0.1, 2, 3),
+        (10, 20, 1001, 0.1, 2, 3),
+        (10, 20, 10, float("nan"), 2, 3),
+        (10, 20, 10, float("inf"), 2, 3),
+        (True, 20, 10, 0.1, 2, 3),
+        (10, 20, True, 0.1, 2, 3),
+        (10, 20, 10, True, 2, 3),
     ]
     for values in invalid_cases:
         with pytest.raises(ValueError):
             ga.validate_parameters(*values)
+
+
+def test_validate_parameters_accepts_boundary_values():
+    """Проверка допустимых минимумов и максимумов параметров."""
+    ga.validate_parameters(5, 20, 1, 0, elite_size=0, tournament_k=2)
+    ga.validate_parameters(100, 1000, 1000, 1, elite_size=999, tournament_k=1000)
 
 
 def test_generation_step_preserves_population_and_routes():
@@ -194,7 +213,12 @@ def test_elitism_keeps_global_best_and_current_best_non_worsening():
                                     elite_size=3, tournament_k=4, seed=17)
     previous_best = min(algorithm.lengths)
     for _ in range(5):
+        expected_elites = [
+            route[:]
+            for _, route in sorted(zip(algorithm.lengths, algorithm.population), key=lambda item: item[0])[:3]
+        ]
         state = algorithm.step()
+        assert [item["route"] for item in state["population"][:3]] == expected_elites
         assert state["best_length"] <= previous_best
         assert state["global_best_length"] <= previous_best
         previous_best = state["best_length"]
@@ -202,7 +226,7 @@ def test_elitism_keeps_global_best_and_current_best_non_worsening():
 
 def test_population_mean_is_computed_from_current_routes():
     cities = ga.generate_cities(8, seed=21)
-    algorithm = ga.GeneticAlgorithm(cities, pop_size=12, generations=2,
+    algorithm = ga.GeneticAlgorithm(cities, pop_size=20, generations=2,
                                     elite_size=2, tournament_k=3, seed=21)
     state = algorithm.step()
     expected = sum(item["length"] for item in state["population"]) / len(state["population"])
@@ -212,19 +236,28 @@ def test_population_mean_is_computed_from_current_routes():
 
 def test_operator_trace_uses_actual_valid_parent_and_child_routes():
     cities = ga.generate_cities(10, seed=31)
-    algorithm = ga.GeneticAlgorithm(cities, pop_size=15, generations=1,
+    algorithm = ga.GeneticAlgorithm(cities, pop_size=20, generations=1,
                                     mutation_rate=0.5, elite_size=2,
                                     tournament_k=3, seed=31)
-    operators = algorithm.step()["operators"]
+    state = algorithm.step()
+    operators = state["operators"]
     expected = list(range(10))
     for route_name in ("parent1", "parent2", "child_before_mutation", "child_after_mutation"):
         assert sorted(operators[route_name]) == expected
     assert all(0 <= position < 10 for pair in operators["swaps"] for position in pair)
+    left, right = operators["cut"]["left"], operators["cut"]["right"]
+    assert operators["child_before_mutation"][left:right + 1] == operators["parent1"][left:right + 1]
+    reconstructed_child = operators["child_before_mutation"][:]
+    for first, second in operators["swaps"]:
+        reconstructed_child[first], reconstructed_child[second] = (
+            reconstructed_child[second], reconstructed_child[first]
+        )
+    assert reconstructed_child == operators["child_after_mutation"]
 
 
 def test_step_mode_advances_one_generation_from_saved_state():
     cities = ga.generate_cities(8, seed=37)
-    algorithm = ga.GeneticAlgorithm(cities, pop_size=12, generations=4,
+    algorithm = ga.GeneticAlgorithm(cities, pop_size=20, generations=4,
                                     elite_size=2, tournament_k=3, seed=37)
     generator = algorithm.rng
     first = algorithm.step()
@@ -235,3 +268,4 @@ def test_step_mode_advances_one_generation_from_saved_state():
     second = algorithm.step()
     assert second["generation"] == 2
     assert algorithm.rng is generator
+    assert len(algorithm.history) == 2
